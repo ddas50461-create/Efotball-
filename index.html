@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EFOOTBALL SUPER LEAGUE</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial;}
+body{
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+text-align:center;
+}
+.header{
+padding:25px;
+font-size:28px;
+font-weight:bold;
+background:linear-gradient(90deg,#00ffd5,#00aaff);
+color:black;
+}
+.section{padding:40px;}
+.card{
+background:#111;
+padding:25px;
+border-radius:15px;
+margin-bottom:30px;
+border:1px solid #00ffd5;
+box-shadow:0 0 20px rgba(0,255,213,0.3);
+}
+table{
+width:100%;
+max-width:1000px;
+margin:20px auto;
+border-collapse:collapse;
+}
+th,td{
+padding:10px;
+border:1px solid #00ffd5;
+}
+th{background:#00ffd5;color:black;}
+input[type=number]{
+width:60px;
+text-align:center;
+font-size:16px;
+background:#222;
+color:white;
+border:1px solid #00ffd5;
+border-radius:6px;
+}
+button{
+margin-top:15px;
+padding:10px 20px;
+border:none;
+border-radius:8px;
+background:#00ffd5;
+font-weight:bold;
+cursor:pointer;
+}
+button:hover{background:#00aaff;}
+.champion{
+background:#00ff88 !important;
+color:black;
+font-weight:bold;
+}
+.hidden{display:none;}
+</style>
+</head>
+<body>
+
+<div class="header">🏆 EFOOTBALL SUPER LEAGUE 🏆</div>
+
+<div class="section">
+
+<div class="card">
+<h3>🔐 ADMIN PANEL</h3>
+<input type="password" id="adminPass" placeholder="Şifre gir">
+<button onclick="login()">GİRİŞ</button>
+<p id="adminStatus"></p>
+</div>
+
+<div class="card">
+<h3>⚽ MAÇ MERKEZİ</h3>
+<table id="matches">
+<tr><th>Ev</th><th>Gol</th><th></th><th>Gol</th><th>Dep</th></tr>
+</table>
+<button onclick="calculate()">PUANLARI GÜNCELLE</button>
+</div>
+
+<div class="card">
+<h3>📊 LİG TABLOSU</h3>
+<table id="table"></table>
+</div>
+
+<div class="card">
+<h3>👑 GOL KRALLIĞI</h3>
+<table id="scorers"></table>
+</div>
+
+<div class="card">
+<h3>🎮 OYUNCU TAHMİN OYUNU</h3>
+<p>6 oyuncudan birini tahmin et!</p>
+<input type="text" id="guessInput" placeholder="İsim yaz">
+<button onclick="guess()">Tahmin Et</button>
+<p id="guessResult"></p>
+</div>
+
+</div>
+
+<script>
+
+const ADMIN_PASSWORD="1234";
+let isAdmin=false;
+
+const players=["EGE","YİĞİT","ENES","BERAT","BAHRİ","ARDA"];
+
+const fixtures=[
+["EGE","YİĞİT"],["ENES","BERAT"],["BAHRİ","ARDA"],
+["EGE","ENES"],["YİĞİT","ARDA"],["BERAT","BAHRİ"],
+["EGE","BERAT"],["ENES","ARDA"],["YİĞİT","BAHRİ"],
+["EGE","BAHRİ"],["BERAT","ARDA"],["ENES","YİĞİT"],
+["EGE","ARDA"],["BAHRİ","YİĞİT"],["BERAT","ENES"]
+];
+
+const matchTable=document.getElementById("matches");
+
+fixtures.forEach((m,i)=>{
+let savedHome=localStorage.getItem("h"+i);
+let savedAway=localStorage.getItem("a"+i);
+
+let row=document.createElement("tr");
+row.innerHTML=`
+<td>${m[0]}</td>
+<td><input type="number" id="h${i}" value="${savedHome??''}" min="0" disabled></td>
+<td>VS</td>
+<td><input type="number" id="a${i}" value="${savedAway??''}" min="0" disabled></td>
+<td>${m[1]}</td>
+`;
+matchTable.appendChild(row);
+});
+
+function login(){
+let pass=document.getElementById("adminPass").value;
+if(pass===ADMIN_PASSWORD){
+isAdmin=true;
+document.getElementById("adminStatus").innerText="Admin Girişi Başarılı ✅";
+enableInputs();
+}else{
+document.getElementById("adminStatus").innerText="Yanlış Şifre ❌";
+}
+}
+
+function enableInputs(){
+fixtures.forEach((m,i)=>{
+document.getElementById("h"+i).disabled=false;
+document.getElementById("a"+i).disabled=false;
+});
+}
+
+function calculate(){
+let table={}, scorers={};
+players.forEach(p=>{
+table[p]={O:0,G:0,B:0,M:0,AG:0,YG:0,A:0,P:0};
+scorers[p]=0;
+});
+
+fixtures.forEach((m,i)=>{
+let hg=parseInt(document.getElementById("h"+i).value);
+let ag=parseInt(document.getElementById("a"+i).value);
+
+if(!isNaN(hg)&&!isNaN(ag)){
+
+localStorage.setItem("h"+i,hg);
+localStorage.setItem("a"+i,ag);
+
+let home=m[0], away=m[1];
+
+table[home].O++; table[away].O++;
+table[home].AG+=hg; table[home].YG+=ag;
+table[away].AG+=ag; table[away].YG+=hg;
+
+scorers[home]+=hg;
+scorers[away]+=ag;
+
+if(hg>ag){table[home].G++; table[home].P+=3; table[away].M++;}
+else if(hg<ag){table[away].G++; table[away].P+=3; table[home].M++;}
+else{table[home].B++; table[away].B++; table[home].P++; table[away].P++;}
+}
+});
+
+players.forEach(p=>table[p].A=table[p].AG-table[p].YG);
+
+let sorted=Object.entries(table).sort((a,b)=>
+b[1].P-a[1].P||b[1].A-a[1].A||b[1].AG-a[1].AG
+);
+
+let t=document.getElementById("table");
+t.innerHTML="<tr><th>Takım</th><th>P</th><th>Av</th><th>AG</th></tr>";
+
+sorted.forEach((item,i)=>{
+let cls=i===0?"champion":"";
+t.innerHTML+=`
+<tr class="${cls}">
+<td>${item[0]}</td>
+<td>${item[1].P}</td>
+<td>${item[1].A}</td>
+<td>${item[1].AG}</td>
+</tr>`;
+});
+
+let s=document.getElementById("scorers");
+s.innerHTML="<tr><th>Oyuncu</th><th>Gol</th></tr>";
+
+Object.entries(scorers).sort((a,b)=>b[1]-a[1]).forEach(item=>{
+s.innerHTML+=`<tr><td>${item[0]}</td><td>${item[1]}</td></tr>`;
+});
+}
+
+function guess(){
+let randomPlayer=players[Math.floor(Math.random()*players.length)];
+let userGuess=document.getElementById("guessInput").value.toUpperCase();
+
+if(userGuess===randomPlayer){
+document.getElementById("guessResult").innerText="DOĞRU TAHMİN 🎉";
+}else{
+document.getElementById("guessResult").innerText="Yanlış! Doğru cevap: "+randomPlayer;
+}
+}
+
+calculate();
+</script>
+
+</body>
+</html>
